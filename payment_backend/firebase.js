@@ -2,7 +2,9 @@
 const { getAuth } = require('firebase-admin/auth');
 const { getFirestore } = require('firebase-admin/firestore');
 
-const serviceAccount = require('./firebase-service-account.json');
+const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT
+  ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)
+  : require('./firebase-service-account.json');
 
 const firebaseApp = getApps().length
   ? getApps()[0]
