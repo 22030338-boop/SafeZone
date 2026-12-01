@@ -60,3 +60,13 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+# Payment backend secrets
+.env
+.env.*
+!.env.example
+**/serviceAccount*.json
+**/*service-account*.json
+**/firebase-admin*.json
+payment_backend/node_modules/
+
