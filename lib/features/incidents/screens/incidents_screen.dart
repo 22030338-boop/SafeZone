@@ -135,9 +135,10 @@ class _IncidentCard extends StatelessWidget {
     this.compact = false,
   });
 
-  @override
-  Widget build(BuildContext context) {
-    final photoUrl = incident['photoUrl'] as String?;
+  Widget _buildDetails(
+    BuildContext context, {
+    required bool compact,
+  }) {
     final title = incident['title'] ?? 'Sin título';
     final category = incident['category'] ?? 'Sin categoría';
     final description = incident['description'] ?? '';
@@ -149,6 +150,107 @@ class _IncidentCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            _StatusChip(status: status),
+          ],
+        ),
+
+        const SizedBox(height: 8),
+
+        Text(
+          category,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: colorScheme.primary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+
+        const SizedBox(height: 12),
+
+        if (compact)
+          Expanded(
+            child: SingleChildScrollView(
+              child: Text(
+                description,
+                style: theme.textTheme.bodyMedium,
+              ),
+            ),
+          )
+        else
+          Text(
+            description,
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodyMedium,
+          ),
+
+        const SizedBox(height: 12),
+
+        if (date != null)
+          Row(
+            children: [
+              const Icon(
+                Icons.access_time,
+                size: 16,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '${date.day}/${date.month}/${date.year} '
+                  '${date.hour.toString().padLeft(2, '0')}:'
+                  '${date.minute.toString().padLeft(2, '0')}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+            ],
+          ),
+
+        const SizedBox(height: 8),
+
+        Row(
+          children: [
+            const Icon(
+              Icons.person_outline,
+              size: 16,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                incident['userName'] ?? 'Usuario SafeZone',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final photoUrl = incident['photoUrl'] as String?;
     final imageHeight = compact ? 155.0 : 190.0;
 
     return Card(
@@ -158,6 +260,7 @@ class _IncidentCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: compact ? MainAxisSize.max : MainAxisSize.min,
         children: [
           if (photoUrl != null && photoUrl.isNotEmpty)
             CachedNetworkImage(
@@ -182,99 +285,24 @@ class _IncidentCard extends StatelessWidget {
               ),
             ),
 
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.all(compact ? 12 : 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      _StatusChip(status: status),
-                    ],
-                  ),
-
-                  const SizedBox(height: 8),
-
-                  Text(
-                    category,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: colorScheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  Expanded(
-                    child: SingleChildScrollView(
-                      child: Text(
-                        description,
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  if (date != null)
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.access_time,
-                          size: 16,
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            '${date.day}/${date.month}/${date.year} '
-                            '${date.hour.toString().padLeft(2, '0')}:'
-                            '${date.minute.toString().padLeft(2, '0')}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall,
-                          ),
-                        ),
-                      ],
-                    ),
-
-                  const SizedBox(height: 8),
-
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.person_outline,
-                        size: 16,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          incident['userName'] ?? 'Usuario SafeZone',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+          if (compact)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: _buildDetails(
+                  context,
+                  compact: true,
+                ),
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: _buildDetails(
+                context,
+                compact: false,
               ),
             ),
-          ),
         ],
       ),
     );
