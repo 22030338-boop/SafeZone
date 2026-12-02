@@ -1,5 +1,4 @@
-﻿
-const express = require('express');
+﻿const express = require('express');
 const {
   MercadoPagoConfig,
   Preference,
@@ -75,6 +74,7 @@ router.post('/create-preference', verificarUsuario, async (req, res) => {
 
     const preference = await preferenceClient.create({
       body: {
+        notification_url: 'https://safezone-payment-backend.onrender.com/api/payments/webhook', 
         items: [
           {
             id: planId,
