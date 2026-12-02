@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -69,60 +68,141 @@ class _ForgotPasswordScreenState
     }
   }
 
+  Widget _buildInformation(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          Icons.mark_email_unread_outlined,
+          size: 85,
+          color: theme.colorScheme.primary,
+        ),
+        const SizedBox(height: 20),
+        Text(
+          '¿Olvidaste tu contraseña?',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Introduce el correo asociado a tu cuenta. '
+          'Te enviaremos instrucciones para restablecer '
+          'tu contraseña.',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildForm() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TextField(
+          controller: _emailController,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.done,
+          autocorrect: false,
+          decoration: const InputDecoration(
+            labelText: 'Correo electrónico',
+            prefixIcon: Icon(Icons.email_outlined),
+            border: OutlineInputBorder(),
+          ),
+          onSubmitted: (_) {
+            if (!_isLoading) {
+              _sendRecoveryEmail();
+            }
+          },
+        ),
+        const SizedBox(height: 20),
+        SizedBox(
+          height: 52,
+          child: FilledButton(
+            onPressed: _isLoading ? null : _sendRecoveryEmail,
+            child: _isLoading
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                    ),
+                  )
+                : const Text('Enviar instrucciones'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPortraitLayout(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 450),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildInformation(context),
+              const SizedBox(height: 30),
+              _buildForm(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLandscapeLayout(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1000),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                flex: 5,
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: _buildInformation(context),
+                ),
+              ),
+              const SizedBox(width: 30),
+              Expanded(
+                flex: 4,
+                child: _buildForm(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final mediaQuery = MediaQuery.of(context);
+
+    final isLandscape =
+        mediaQuery.orientation == Orientation.landscape &&
+        mediaQuery.size.width >= 600;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Recuperar contraseña'),
       ),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 450),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Icon(
-                  Icons.mark_email_unread_outlined,
-                  size: 75,
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  '¿Olvidaste tu contraseña?',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Introduce el correo asociado a tu cuenta. Te enviaremos instrucciones para restablecer tu contraseña.',
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 30),
-                TextField(
-                  controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                    labelText: 'Correo electrónico',
-                    prefixIcon: Icon(Icons.email_outlined),
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed:
-                      _isLoading ? null : _sendRecoveryEmail,
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: _isLoading
-                        ? const CircularProgressIndicator()
-                        : const Text('Enviar instrucciones'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+      body: SafeArea(
+        child: isLandscape
+            ? _buildLandscapeLayout(context)
+            : _buildPortraitLayout(context),
       ),
     );
   }

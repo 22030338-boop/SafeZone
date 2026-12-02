@@ -217,247 +217,283 @@ class DashboardScreen extends ConsumerWidget {
         ],
       ),
 
+      
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Encabezado de bienvenida.
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 27,
-                    backgroundImage:
-                        photoUrl != null && photoUrl.isNotEmpty
-                            ? NetworkImage(photoUrl)
-                            : null,
-                    child: photoUrl == null || photoUrl.isEmpty
-                        ? const Icon(Icons.person, size: 28)
-                        : null,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth >= 700;
+
+            final welcomeSection = Row(
+              children: [
+                CircleAvatar(
+                  radius: 27,
+                  backgroundImage:
+                      photoUrl != null && photoUrl.isNotEmpty
+                          ? NetworkImage(photoUrl)
+                          : null,
+                  child: photoUrl == null || photoUrl.isEmpty
+                      ? const Icon(Icons.person, size: 28)
+                      : null,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Hola, bienvenido/a',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      Text(
+                        displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleLarge
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Hola, bienvenido/a',
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                        Text(
-                          displayName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            );
+
+            final securitySection = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Centro de seguridad',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Accede rápidamente a las herramientas de protección.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ],
+            );
+
+            final emergencyCard = Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.errorContainer,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.shield_outlined,
+                        size: 30,
+                        color: Theme.of(context).colorScheme.onErrorContainer,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          '¿Necesitas ayuda?',
                           style: Theme.of(context)
                               .textTheme
-                              .titleLarge
-                              ?.copyWith(fontWeight: FontWeight.bold),
+                              .titleMedium
+                              ?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onErrorContainer,
+                              ),
                         ),
-                      ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Envía una alerta SOS con tu ubicación actual.',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onErrorContainer,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.red,
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: () {
+                        _confirmEmergency(context, ref);
+                      },
+                      icon: const Icon(Icons.sos),
+                      label: const Text(
+                        'ENVIAR ALERTA SOS',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ),
                 ],
               ),
+            );
 
-              const SizedBox(height: 28),
-
-              // Centro de seguridad.
-              Text(
-                'Centro de seguridad',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-
-              const SizedBox(height: 6),
-
-              Text(
-                'Accede rápidamente a las herramientas de protección.',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-
-              const SizedBox(height: 16),
-
-              // Tarjeta principal SOS.
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.errorContainer,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.shield_outlined,
-                          size: 30,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onErrorContainer,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            '¿Necesitas ayuda?',
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
-                                ?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onErrorContainer,
-                                ),
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 8),
-
-                    Text(
-                      'Envía una alerta SOS con tu ubicación actual.',
-                      style: TextStyle(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onErrorContainer,
+            final communityHeading = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Herramientas comunitarias',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
                       ),
-                    ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Mantente informado y participa en la seguridad '
+                  'de tu comunidad.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ],
+            );
 
-                    const SizedBox(height: 18),
-
-                    SizedBox(
-                      width: double.infinity,
-                      height: 50,
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.red,
-                          foregroundColor: Colors.white,
-                        ),
-                        onPressed: () {
-                          _confirmEmergency(context, ref);
-                        },
-                        icon: const Icon(Icons.sos),
-                        label: const Text(
-                          'ENVIAR ALERTA SOS',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+            final actionsGrid = GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: isWide ? 1.15 : 1.05,
+              children: [
+                _DashboardActionCard(
+                  icon: Icons.add_alert_outlined,
+                  title: 'Reportar incidente',
+                  description: 'Informa sobre una situación de riesgo.',
+                  color: Colors.orange,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const CreateIncidentScreen(),
                       ),
-                    ),
-                  ],
+                    );
+                  },
+                ),
+                _DashboardActionCard(
+                  icon: Icons.list_alt,
+                  title: 'Incidentes reportados',
+                  description: 'Consulta los reportes de la comunidad.',
+                  color: Colors.blue,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const IncidentsScreen(),
+                      ),
+                    );
+                  },
+                ),
+                _DashboardActionCard(
+                  icon: Icons.map_outlined,
+                  title: 'Mapa de seguridad',
+                  description: 'Explora las zonas de tu comunidad.',
+                  color: Colors.teal,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const MapScreen(),
+                      ),
+                    );
+                  },
+                  comingSoon: false,
+                ),
+                _DashboardActionCard(
+                  icon: Icons.workspace_premium_outlined,
+                  title: 'Planes de protección',
+                  description: 'Conoce nuestros planes y beneficios.',
+                  color: Colors.amber,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const StoreScreen(),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            );
+
+            final footer = Center(
+              child: Text(
+                'SafeZone · Seguridad comunitaria',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            );
+
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1200),
+                  child: isWide
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 4,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  welcomeSection,
+                                  const SizedBox(height: 28),
+                                  securitySection,
+                                  const SizedBox(height: 16),
+                                  emergencyCard,
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 24),
+                            Expanded(
+                              flex: 6,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  communityHeading,
+                                  const SizedBox(height: 18),
+                                  actionsGrid,
+                                  const SizedBox(height: 28),
+                                  footer,
+                                ],
+                              ),
+                            ),
+                          ],
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            welcomeSection,
+                            const SizedBox(height: 28),
+                            securitySection,
+                            const SizedBox(height: 16),
+                            emergencyCard,
+                            const SizedBox(height: 30),
+                            communityHeading,
+                            const SizedBox(height: 18),
+                            actionsGrid,
+                            const SizedBox(height: 28),
+                            footer,
+                          ],
+                        ),
                 ),
               ),
-
-              const SizedBox(height: 30),
-
-              // Herramientas comunitarias.
-              Text(
-                'Herramientas comunitarias',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-
-              const SizedBox(height: 6),
-
-              Text(
-                'Mantente informado y participa en la seguridad '
-                'de tu comunidad.',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-
-              const SizedBox(height: 18),
-
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 1.05,
-                children: [
-                  _DashboardActionCard(
-                    icon: Icons.add_alert_outlined,
-                    title: 'Reportar incidente',
-                    description: 'Informa sobre una situación de riesgo.',
-                    color: Colors.orange,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const CreateIncidentScreen(),
-                        ),
-                      );
-                    },
-                  ),
-
-                  _DashboardActionCard(
-                    icon: Icons.list_alt,
-                    title: 'Incidentes reportados',
-                    description: 'Consulta los reportes de la comunidad.',
-                    color: Colors.blue,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const IncidentsScreen(),
-                        ),
-                      );
-                    },
-                  ),
-
-                  _DashboardActionCard(
-                    icon: Icons.map_outlined,
-                    title: 'Mapa de seguridad',
-                    description: 'Explora las zonas de tu comunidad.',
-                    color: Colors.teal,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const MapScreen(),
-                        ),
-                      );
-                    },
-                    comingSoon: false,
-                  ),
-
-                  _DashboardActionCard(
-                    icon: Icons.workspace_premium_outlined,
-                    title: 'Planes de protección',
-                    description: 'Conoce nuestros planes y beneficios.',
-                    color: Colors.amber,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const StoreScreen(),
-                        ),
-                      );
-                    },
-                  ),
-
-                ],
-              ),
-
-              const SizedBox(height: 28),
-
-              Center(
-                child: Text(
-                  'SafeZone · Seguridad comunitaria',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         ),
       ),
+
     );
   }
 }

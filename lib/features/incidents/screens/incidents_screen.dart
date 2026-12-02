@@ -11,6 +11,11 @@ class IncidentsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final incidentsAsync = ref.watch(incidentsStreamProvider);
+    final mediaQuery = MediaQuery.of(context);
+
+    final isLandscape =
+        mediaQuery.orientation == Orientation.landscape &&
+        mediaQuery.size.width >= 600;
 
     return Scaffold(
       appBar: AppBar(
@@ -52,19 +57,66 @@ class IncidentsScreen extends ConsumerWidget {
             );
           }
 
-          return RefreshIndicator(
-            onRefresh: () async {
-              ref.invalidate(incidentsStreamProvider);
-            },
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: incidents.length,
-              itemBuilder: (context, index) {
-                final incident = incidents[index].data();
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final columns = constraints.maxWidth >= 1100
+                  ? 3
+                  : constraints.maxWidth >= 600
+                      ? 2
+                      : 1;
 
-                return _IncidentCard(incident: incident);
-              },
-            ),
+              return RefreshIndicator(
+                onRefresh: () async {
+                  ref.invalidate(incidentsStreamProvider);
+                },
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: 1500,
+                    ),
+                    child: columns == 1
+                        ? ListView.builder(
+                            padding: const EdgeInsets.all(16),
+                            physics:
+                                const AlwaysScrollableScrollPhysics(),
+                            itemCount: incidents.length,
+                            itemBuilder: (context, index) {
+                              final incident =
+                                  incidents[index].data();
+
+                              return _IncidentCard(
+                                incident: incident,
+                                isLandscape: isLandscape,
+                              );
+                            },
+                          )
+                        : GridView.builder(
+                            padding: const EdgeInsets.all(16),
+                            physics:
+                                const AlwaysScrollableScrollPhysics(),
+                            itemCount: incidents.length,
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: columns,
+                              crossAxisSpacing: 16,
+                              mainAxisSpacing: 16,
+                              mainAxisExtent: 430,
+                            ),
+                            itemBuilder: (context, index) {
+                              final incident =
+                                  incidents[index].data();
+
+                              return _IncidentCard(
+                                incident: incident,
+                                isLandscape: isLandscape,
+                                compact: true,
+                              );
+                            },
+                          ),
+                  ),
+                ),
+              );
+            },
           );
         },
       ),
@@ -74,8 +126,14 @@ class IncidentsScreen extends ConsumerWidget {
 
 class _IncidentCard extends StatelessWidget {
   final Map<String, dynamic> incident;
+  final bool isLandscape;
+  final bool compact;
 
-  const _IncidentCard({required this.incident});
+  const _IncidentCard({
+    required this.incident,
+    this.isLandscape = false,
+    this.compact = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -88,8 +146,15 @@ class _IncidentCard extends StatelessWidget {
     final timestamp = incident['createdAt'] as Timestamp?;
     final date = timestamp?.toDate();
 
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    final imageHeight = compact ? 155.0 : 190.0;
+
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: compact
+          ? EdgeInsets.zero
+          : const EdgeInsets.only(bottom: 16),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -97,93 +162,117 @@ class _IncidentCard extends StatelessWidget {
           if (photoUrl != null && photoUrl.isNotEmpty)
             CachedNetworkImage(
               imageUrl: photoUrl,
-              height: 190,
+              height: imageHeight,
               width: double.infinity,
               fit: BoxFit.cover,
-              placeholder: (context, url) => const SizedBox(
-                height: 190,
-                child: Center(
+              placeholder: (context, url) => SizedBox(
+                height: imageHeight,
+                child: const Center(
                   child: CircularProgressIndicator(),
                 ),
               ),
-              errorWidget: (context, url, error) => const SizedBox(
-                height: 120,
-                child: Center(
-                  child: Icon(Icons.broken_image_outlined),
+              errorWidget: (context, url, error) => SizedBox(
+                height: imageHeight,
+                child: const Center(
+                  child: Icon(
+                    Icons.broken_image_outlined,
+                    size: 35,
+                  ),
                 ),
               ),
             ),
 
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleMedium,
-                      ),
-                    ),
-                    _StatusChip(status: status),
-                  ],
-                ),
-
-                const SizedBox(height: 8),
-
-                Text(
-                  category,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-
-                Text(description),
-
-                const SizedBox(height: 14),
-
-                if (date != null)
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.all(compact ? 12 : 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
-                        Icons.access_time,
-                        size: 16,
+                      Expanded(
+                        child: Text(
+                          title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        '${date.day}/${date.month}/${date.year} '
-                        '${date.hour.toString().padLeft(2, '0')}:'
-                        '${date.minute.toString().padLeft(2, '0')}',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
+                      _StatusChip(status: status),
                     ],
                   ),
 
-                const SizedBox(height: 8),
+                  const SizedBox(height: 8),
 
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.person_outline,
-                      size: 16,
+                  Text(
+                    category,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: colorScheme.primary,
+                      fontWeight: FontWeight.w600,
                     ),
-                    const SizedBox(width: 6),
-                    Expanded(
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  Expanded(
+                    child: SingleChildScrollView(
                       child: Text(
-                        incident['userName'] ?? 'Usuario SafeZone',
-                        style: Theme.of(context).textTheme.bodySmall,
+                        description,
+                        style: theme.textTheme.bodyMedium,
                       ),
                     ),
-                  ],
-                ),
-              ],
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  if (date != null)
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.access_time,
+                          size: 16,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            '${date.day}/${date.month}/${date.year} '
+                            '${date.hour.toString().padLeft(2, '0')}:'
+                            '${date.minute.toString().padLeft(2, '0')}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ),
+                      ],
+                    ),
+
+                  const SizedBox(height: 8),
+
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.person_outline,
+                        size: 16,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          incident['userName'] ?? 'Usuario SafeZone',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ],

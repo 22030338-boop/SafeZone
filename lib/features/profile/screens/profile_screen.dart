@@ -1,12 +1,10 @@
-
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../providers/profile_provider.dart';
 import '../../authentication/providers/auth_provider.dart';
-
-import 'package:image_picker/image_picker.dart';
 import '../../../core/services/cloudinary_service.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -20,16 +18,13 @@ class ProfileScreen extends ConsumerWidget {
   ) async {
     final newName = await showDialog<String>(
       context: context,
-      builder: (dialogContext) {
-        return EditNameDialog(initialName: currentName);
-      },
+      builder: (_) => EditNameDialog(initialName: currentName),
     );
 
     if (newName == null || newName.trim().isEmpty) return;
 
     try {
       await ref.read(profileServiceProvider).updateName(newName);
-
       ref.invalidate(profileDataProvider(uid));
 
       if (!context.mounted) return;
@@ -50,14 +45,12 @@ class ProfileScreen extends ConsumerWidget {
     }
   }
 
-
   Future<void> _changePhoto(
     BuildContext context,
     WidgetRef ref,
     String uid,
   ) async {
     final user = FirebaseAuth.instance.currentUser;
-
     if (user == null) return;
 
     final canEditPhoto = user.providerData.any(
@@ -75,6 +68,8 @@ class ProfileScreen extends ConsumerWidget {
       return;
     }
 
+    bool loadingDialogOpen = false;
+
     try {
       final picker = ImagePicker();
 
@@ -86,27 +81,26 @@ class ProfileScreen extends ConsumerWidget {
 
       if (image == null || !context.mounted) return;
 
-      // Mostrar indicador de carga durante la subida.
       showDialog<void>(
         context: context,
         barrierDismissible: false,
-        builder: (dialogContext) {
-          return const PopScope(
-            canPop: false,
-            child: AlertDialog(
-              content: Row(
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(width: 20),
-                  Expanded(
-                    child: Text('Subiendo fotografía...'),
-                  ),
-                ],
-              ),
+        builder: (_) => const PopScope(
+          canPop: false,
+          child: AlertDialog(
+            content: Row(
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(width: 20),
+                Expanded(
+                  child: Text('Subiendo fotografía...'),
+                ),
+              ],
             ),
-          );
-        },
+          ),
+        ),
       );
+
+      loadingDialogOpen = true;
 
       final photoUrl = await CloudinaryService.uploadFile(image);
 
@@ -117,6 +111,7 @@ class ProfileScreen extends ConsumerWidget {
       if (!context.mounted) return;
 
       Navigator.of(context, rootNavigator: true).pop();
+      loadingDialogOpen = false;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -126,8 +121,9 @@ class ProfileScreen extends ConsumerWidget {
     } catch (e) {
       if (!context.mounted) return;
 
-      // Cerrar el indicador de carga si está abierto.
-      Navigator.of(context, rootNavigator: true).pop();
+      if (loadingDialogOpen) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -136,7 +132,6 @@ class ProfileScreen extends ConsumerWidget {
       );
     }
   }
-
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -156,192 +151,321 @@ class ProfileScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Mi perfil'),
       ),
-      body: profileAsync.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(),
-        ),
-        error: (error, stackTrace) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text('Error al cargar el perfil: $error'),
+      body: SafeArea(
+        child: profileAsync.when(
+          loading: () => const Center(
+            child: CircularProgressIndicator(),
           ),
-        ),
-        data: (profile) {
-          if (profile == null) {
-            return const Center(
-              child: Text('No se encontró tu perfil.'),
-            );
-          }
-
-          final name =
-              profile['name'] as String? ?? 'Usuario SafeZone';
-
-          final email =
-              profile['email'] as String? ?? user.email ?? '';
-
-          final photoUrl = profile['photoUrl'] as String?;
-
-          final provider =
-              profile['provider'] as String? ?? 'password';
-
-          final canEditPhoto = user.providerData.any(
-            (provider) => provider.providerId == 'password',
-          );
-
-          return ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              const SizedBox(height: 20),
-
-              
-          Center(
-            child: Stack(
-              alignment: Alignment.bottomRight,
-              children: [
-                CircleAvatar(
-                  radius: 55,
-                  backgroundColor:
-                      Theme.of(context).colorScheme.primaryContainer,
-                  backgroundImage:
-                      photoUrl != null && photoUrl.isNotEmpty
-                          ? NetworkImage(photoUrl)
-                          : null,
-                  child: photoUrl == null || photoUrl.isEmpty
-                      ? const Icon(Icons.person, size: 60)
-                      : null,
-                ),
-
-                if (canEditPhoto)
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: IconButton.filled(
-                      tooltip: 'Cambiar fotografía',
-                      onPressed: () => _changePhoto(
-                        context,
-                        ref,
-                        user.uid,
-                      ),
-                      icon: const Icon(Icons.camera_alt),
-                    ),
-                  ),
-              ],
+          error: (error, stackTrace) => Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                'Error al cargar el perfil: $error',
+                textAlign: TextAlign.center,
+              ),
             ),
           ),
+          data: (profile) {
+            if (profile == null) {
+              return const Center(
+                child: Text('No se encontró tu perfil.'),
+              );
+            }
 
+            final name =
+                profile['name'] as String? ?? 'Usuario SafeZone';
 
-              const SizedBox(height: 16),
+            final email =
+                profile['email'] as String? ?? user.email ?? '';
 
-              Center(
-                child: Text(
+            final photoUrl = profile['photoUrl'] as String?;
+
+            final provider =
+                profile['provider'] as String? ?? 'password';
+
+            final canEditPhoto = user.providerData.any(
+              (provider) => provider.providerId == 'password',
+            );
+
+            return LayoutBuilder(
+              builder: (context, constraints) {
+                final isLandscape =
+                    constraints.maxWidth > constraints.maxHeight &&
+                    constraints.maxWidth >= 500;
+
+                final isTablet = constraints.maxWidth >= 600;
+
+                final horizontalPadding = isTablet ? 28.0 : 20.0;
+
+                final profileHeader = _buildProfileHeader(
+                  context,
                   name,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                  textAlign: TextAlign.center,
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
-              Center(
-                child: Text(
                   email,
-                  style: Theme.of(context).textTheme.bodyMedium,
+                  photoUrl,
+                  canEditPhoto,
+                  user.uid,
+                  ref,
+                  isLandscape,
+                );
+
+                final accountInformation = _buildAccountInformation(
+                  context,
+                  user,
+                  name,
+                  email,
+                  provider,
+                  ref,
+                );
+
+                if (isLandscape) {
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: 1100,
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 2,
+                            child: SingleChildScrollView(
+                              padding: EdgeInsets.all(
+                                horizontalPadding,
+                              ),
+                              child: profileHeader,
+                            ),
+                          ),
+                          Expanded(
+                            flex: 3,
+                            child: SingleChildScrollView(
+                              padding: EdgeInsets.fromLTRB(
+                                8,
+                                horizontalPadding,
+                                horizontalPadding,
+                                horizontalPadding,
+                              ),
+                              child: accountInformation,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+
+                return Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: 800,
+                    ),
+                    child: ListView(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: horizontalPadding,
+                        vertical: 24,
+                      ),
+                      children: [
+                        profileHeader,
+                        const SizedBox(height: 32),
+                        accountInformation,
+                      ],
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProfileHeader(
+    BuildContext context,
+    String name,
+    String email,
+    String? photoUrl,
+    bool canEditPhoto,
+    String uid,
+    WidgetRef ref,
+    bool isLandscape,
+  ) {
+    final avatarRadius = isLandscape ? 45.0 : 60.0;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Stack(
+          alignment: Alignment.bottomRight,
+          children: [
+            CircleAvatar(
+              radius: avatarRadius,
+              backgroundColor:
+                  Theme.of(context).colorScheme.primaryContainer,
+              backgroundImage: photoUrl != null && photoUrl.isNotEmpty
+                  ? NetworkImage(photoUrl)
+                  : null,
+              child: photoUrl == null || photoUrl.isEmpty
+                  ? Icon(
+                      Icons.person,
+                      size: avatarRadius * 1.1,
+                    )
+                  : null,
+            ),
+            if (canEditPhoto)
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: IconButton.filled(
+                  tooltip: 'Cambiar fotografía',
+                  onPressed: () => _changePhoto(
+                    context,
+                    ref,
+                    uid,
+                  ),
+                  icon: const Icon(Icons.camera_alt),
                 ),
               ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        Text(
+          name,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          email,
+          textAlign: TextAlign.center,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+        ),
+      ],
+    );
+  }
 
-              const SizedBox(height: 30),
-
-              Card(
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.person_outline),
-                      title: const Text('Nombre'),
-                      subtitle: Text(name),
-                      trailing: IconButton(
-                        tooltip: 'Editar nombre',
-                        icon: const Icon(Icons.edit),
-                        onPressed: () => _editName(
-                          context,
-                          ref,
-                          name,
-                          user.uid,
-                        ),
-                      ),
-                    ),
-
-                    const Divider(height: 1),
-
-                    ListTile(
-                      leading: const Icon(Icons.email_outlined),
-                      title: const Text('Correo electrónico'),
-                      subtitle: Text(email),
-                    ),
-
-                    const Divider(height: 1),
-
-                    ListTile(
-                      leading: const Icon(Icons.verified_user_outlined),
-                      title: const Text('Correo verificado'),
-                      subtitle: Text(
-                        user.emailVerified ? 'Sí' : 'No',
-                      ),
-                      trailing: Icon(
-                        user.emailVerified
-                            ? Icons.check_circle
-                            : Icons.warning_amber,
-                        color: user.emailVerified
-                            ? Colors.green
-                            : Colors.orange,
-                      ),
-                    ),
-
-                    const Divider(height: 1),
-
-                    ListTile(
-                      leading: const Icon(Icons.login),
-                      title: const Text('Método de acceso'),
-                      subtitle: Text(provider),
-                    ),
-
-                    const Divider(height: 1),
-
-                    ListTile(
-                      leading: const Icon(Icons.fingerprint),
-                      title: const Text('Identificador de usuario'),
-                      subtitle: Text(
-                        user.uid,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
+  Widget _buildAccountInformation(
+    BuildContext context,
+    User user,
+    String name,
+    String email,
+    String provider,
+    WidgetRef ref,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Información de la cuenta',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              _buildInfoTile(
+                icon: Icons.person_outline,
+                title: 'Nombre',
+                subtitle: name,
+                trailing: IconButton(
+                  tooltip: 'Editar nombre',
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () => _editName(
+                    context,
+                    ref,
+                    name,
+                    user.uid,
+                  ),
                 ),
               ),
-
-              const SizedBox(height: 24),
-
-              OutlinedButton.icon(
-                onPressed: () async {
-                  await ref.read(authServiceProvider).logout();
-                },
-                icon: const Icon(Icons.logout),
-                label: const Text('Cerrar sesión'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor:
-                      Theme.of(context).colorScheme.error,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+              const Divider(height: 1),
+              _buildInfoTile(
+                icon: Icons.email_outlined,
+                title: 'Correo electrónico',
+                subtitle: email,
+              ),
+              const Divider(height: 1),
+              _buildInfoTile(
+                icon: Icons.verified_user_outlined,
+                title: 'Correo verificado',
+                subtitle: user.emailVerified ? 'Sí' : 'No',
+                trailing: Icon(
+                  user.emailVerified
+                      ? Icons.check_circle
+                      : Icons.warning_amber,
+                  color: user.emailVerified
+                      ? Colors.green
+                      : Colors.orange,
                 ),
+              ),
+              const Divider(height: 1),
+              _buildInfoTile(
+                icon: Icons.login,
+                title: 'Método de acceso',
+                subtitle: provider,
+              ),
+              const Divider(height: 1),
+              _buildInfoTile(
+                icon: Icons.fingerprint,
+                title: 'Identificador de usuario',
+                subtitle: user.uid,
+                maxLines: 2,
               ),
             ],
-          );
-        },
+          ),
+        ),
+        const SizedBox(height: 24),
+        OutlinedButton.icon(
+          onPressed: () async {
+            await ref.read(authServiceProvider).logout();
+          },
+          icon: const Icon(Icons.logout),
+          label: const Text('Cerrar sesión'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.error,
+            padding: const EdgeInsets.symmetric(vertical: 16),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildInfoTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    Widget? trailing,
+    int maxLines = 3,
+  }) {
+    return ListTile(
+      leading: Icon(icon),
+      title: Text(
+        title,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
       ),
+      subtitle: Text(
+        subtitle,
+        maxLines: maxLines,
+        overflow: TextOverflow.ellipsis,
+        softWrap: true,
+      ),
+      trailing: trailing,
+      isThreeLine: maxLines > 2,
     );
   }
 }
 
-// Diálogo independiente para editar el nombre.
 class EditNameDialog extends StatefulWidget {
   final String initialName;
 
@@ -360,6 +484,7 @@ class _EditNameDialogState extends State<EditNameDialog> {
   @override
   void initState() {
     super.initState();
+
     _controller = TextEditingController(
       text: widget.initialName,
     );
@@ -375,15 +500,20 @@ class _EditNameDialogState extends State<EditNameDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Editar nombre'),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        maxLength: 40,
-        textCapitalization: TextCapitalization.words,
-        decoration: const InputDecoration(
-          labelText: 'Nombre',
-          hintText: 'Escribe tu nombre',
-          border: OutlineInputBorder(),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(
+          maxWidth: 400,
+        ),
+        child: TextField(
+          controller: _controller,
+          autofocus: true,
+          maxLength: 40,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(
+            labelText: 'Nombre',
+            hintText: 'Escribe tu nombre',
+            border: OutlineInputBorder(),
+          ),
         ),
       ),
       actions: [

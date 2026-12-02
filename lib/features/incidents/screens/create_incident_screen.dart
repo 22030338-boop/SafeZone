@@ -1,11 +1,10 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../providers/incident_provider.dart';
-
 import 'dart:io';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+
+import '../providers/incident_provider.dart';
 import '../../../core/services/cloudinary_service.dart';
 
 class CreateIncidentScreen extends ConsumerStatefulWidget {
@@ -17,8 +16,7 @@ class CreateIncidentScreen extends ConsumerStatefulWidget {
 }
 
 class _CreateIncidentScreenState
-    extends ConsumerState<CreateIncidentScreen> { 
-
+    extends ConsumerState<CreateIncidentScreen> {
   final ImagePicker _imagePicker = ImagePicker();
 
   XFile? _selectedImage;
@@ -121,13 +119,239 @@ class _CreateIncidentScreenState
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Reportar incidente'),
+  Widget _buildIntroduction(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(
+          Icons.warning_amber_rounded,
+          size: 48,
+          color: Colors.orange,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          '¿Qué está sucediendo?',
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Proporciona información sobre la situación '
+          'para mantener informada a tu comunidad.',
+          style: theme.textTheme.bodyMedium,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildIncidentFields(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextFormField(
+          controller: _titleController,
+          decoration: const InputDecoration(
+            labelText: 'Título del incidente',
+            hintText: 'Ej. Accidente en avenida principal',
+            border: OutlineInputBorder(),
+            prefixIcon: Icon(Icons.title),
+          ),
+          validator: (value) {
+            if (value == null || value.trim().isEmpty) {
+              return 'Escribe un título.';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 18),
+        DropdownButtonFormField<String>(
+          initialValue: _selectedCategory,
+          isExpanded: true,
+          decoration: const InputDecoration(
+            labelText: 'Categoría',
+            border: OutlineInputBorder(),
+            prefixIcon: Icon(Icons.category),
+          ),
+          items: _categories.map((category) {
+            return DropdownMenuItem(
+              value: category,
+              child: Text(
+                category,
+                overflow: TextOverflow.ellipsis,
+              ),
+            );
+          }).toList(),
+          onChanged: (value) {
+            if (value != null) {
+              setState(() => _selectedCategory = value);
+            }
+          },
+        ),
+        const SizedBox(height: 18),
+        TextFormField(
+          controller: _descriptionController,
+          maxLines: 5,
+          maxLength: 500,
+          decoration: const InputDecoration(
+            labelText: 'Descripción',
+            hintText: 'Describe lo sucedido...',
+            alignLabelWithHint: true,
+            border: OutlineInputBorder(),
+            prefixIcon: Icon(Icons.description),
+          ),
+          validator: (value) {
+            if (value == null || value.trim().isEmpty) {
+              return 'Escribe una descripción.';
+            }
+            return null;
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPhotoSection(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Fotografía del incidente',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (_selectedImage != null) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.file(
+              File(_selectedImage!.path),
+              width: double.infinity,
+              height: 180,
+              fit: BoxFit.cover,
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: _isLoading
+                  ? null
+                  : () {
+                      setState(() {
+                        _selectedImage = null;
+                      });
+                    },
+              icon: const Icon(Icons.delete_outline),
+              label: const Text('Quitar fotografía'),
+            ),
+          ),
+        ] else
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: colorScheme.outline,
+              ),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Column(
+              children: [
+                Icon(
+                  Icons.add_a_photo_outlined,
+                  size: 40,
+                ),
+                SizedBox(height: 8),
+                Text('Puedes adjuntar una fotografía'),
+              ],
+            ),
+          ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _isLoading
+                    ? null
+                    : () => _pickImage(ImageSource.gallery),
+                icon: const Icon(Icons.photo_library_outlined),
+                label: const Text('Galería'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _isLoading
+                    ? null
+                    : () => _pickImage(ImageSource.camera),
+                icon: const Icon(Icons.camera_alt_outlined),
+                label: const Text('Cámara'),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLocationInformation(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Theme.of(context)
+            .colorScheme
+            .surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
       ),
-      body: SafeArea(
+      child: const Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.location_on_outlined),
+          SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Se utilizará tu ubicación GPS actual '
+              'para registrar el incidente.',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSubmitButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: FilledButton.icon(
+        onPressed: _isLoading ? null : _submitIncident,
+        icon: _isLoading
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                ),
+              )
+            : const Icon(Icons.send),
+        label: Text(
+          _isLoading ? 'Registrando...' : 'Enviar reporte',
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPortraitLayout(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 750),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Form(
@@ -135,210 +359,81 @@ class _CreateIncidentScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
-                  Icons.warning_amber_rounded,
-                  size: 55,
-                  color: Colors.orange,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  '¿Qué está sucediendo?',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Proporciona información sobre la situación '
-                  'para mantener informada a tu comunidad.',
-                ),
+                _buildIntroduction(context),
                 const SizedBox(height: 24),
+                _buildIncidentFields(context),
+                const SizedBox(height: 20),
+                _buildPhotoSection(context),
+                const SizedBox(height: 20),
+                _buildLocationInformation(context),
+                const SizedBox(height: 24),
+                _buildSubmitButton(),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
-                TextFormField(
-                  controller: _titleController,
-                  decoration: const InputDecoration(
-                    labelText: 'Título del incidente',
-                    hintText: 'Ej. Accidente en avenida principal',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.title),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Escribe un título.';
-                    }
-                    return null;
-                  },
-                ),
-
-                const SizedBox(height: 18),
-
-                DropdownButtonFormField<String>(
-                  initialValue: _selectedCategory,
-                  decoration: const InputDecoration(
-                    labelText: 'Categoría',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.category),
-                  ),
-                  items: _categories.map((category) {
-                    return DropdownMenuItem(
-                      value: category,
-                      child: Text(category),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    if (value != null) {
-                      setState(() => _selectedCategory = value);
-                    }
-                  },
-                ),
-
-                const SizedBox(height: 18),
-
-                TextFormField(
-                  controller: _descriptionController,
-                  maxLines: 5,
-                  maxLength: 500,
-                  decoration: const InputDecoration(
-                    labelText: 'Descripción',
-                    hintText: 'Describe lo sucedido...',
-                    alignLabelWithHint: true,
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.description),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Escribe una descripción.';
-                    }
-                    return null;
-                  },
-                ),
-
-                const SizedBox(height: 12),
-
-                Text(
-                  'Fotografía del incidente',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-
-                const SizedBox(height: 12),
-
-                if (_selectedImage != null) ...[
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.file(
-                      File(_selectedImage!.path),
-                      width: double.infinity,
-                      height: 200,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: () {
-                        setState(() {
-                          _selectedImage = null;
-                        });
-                      },
-                      icon: const Icon(Icons.delete_outline),
-                      label: const Text('Quitar fotografía'),
-                    ),
-                  ),
-                ] else
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 24),
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                        color: Theme.of(context).colorScheme.outline,
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Column(
-                      children: [
-                        Icon(Icons.add_a_photo_outlined, size: 40),
-                        SizedBox(height: 8),
-                        Text('Puedes adjuntar una fotografía'),
-                      ],
-                    ),
-                  ),
-
-                const SizedBox(height: 12),
-
+  Widget _buildLandscapeLayout(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1200),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildIntroduction(context),
+                const SizedBox(height: 24),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _isLoading
-                            ? null
-                            : () => _pickImage(ImageSource.gallery),
-                        icon: const Icon(Icons.photo_library_outlined),
-                        label: const Text('Galería'),
-                      ),
+                      child: _buildIncidentFields(context),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 24),
                     Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _isLoading
-                            ? null
-                            : () => _pickImage(ImageSource.camera),
-                        icon: const Icon(Icons.camera_alt_outlined),
-                        label: const Text('Cámara'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildPhotoSection(context),
+                          const SizedBox(height: 20),
+                          _buildLocationInformation(context),
+                          const SizedBox(height: 20),
+                          _buildSubmitButton(),
+                        ],
                       ),
                     ),
                   ],
-                ),
-
-                const SizedBox(height: 20),
-
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.location_on_outlined),
-                      SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Se utilizará tu ubicación GPS actual '
-                          'para registrar el incidente.',
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 28),
-
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: FilledButton.icon(
-                    onPressed:
-                        _isLoading ? null : _submitIncident,
-                    icon: _isLoading
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                            ),
-                          )
-                        : const Icon(Icons.send),
-                    label: Text(
-                      _isLoading
-                          ? 'Registrando...'
-                          : 'Enviar reporte',
-                    ),
-                  ),
                 ),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mediaQuery = MediaQuery.of(context);
+
+    final isLandscape =
+        mediaQuery.orientation == Orientation.landscape &&
+        mediaQuery.size.width >= 600;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Reportar incidente'),
+      ),
+      body: SafeArea(
+        child: isLandscape
+            ? _buildLandscapeLayout(context)
+            : _buildPortraitLayout(context),
       ),
     );
   }
